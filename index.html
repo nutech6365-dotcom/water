@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title> Monitoring Dashboard</title>
+  <style>
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: Arial, Helvetica, sans-serif;
+      background:
+        radial-gradient(circle at top left, #243a8a 0%, #1b2468 35%, #141a4c 70%, #10143b 100%);
+      color:#fff;
+      min-height:100vh;
+    }
+
+    .page{
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .topbar{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-bottom:18px;
+      gap:16px;
+      flex-wrap:wrap;
+    }
+
+    .title{
+      font-size:38px;
+      font-weight:900;
+      letter-spacing:.5px;
+      color:#dff3ff;
+      text-shadow:0 0 18px rgba(0,255,255,.25);
+    }
+
+    .statusbar{
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      align-items:center;
+    }
+
+    .pill{
+      background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.14);
+      padding:10px 14px;
+      border-radius:14px;
+      font-size:14px;
+      color:#d6e8ff;
+      box-shadow:0 8px 22px rgba(0,0,0,.18);
+    }
+
+    .dashboard{
+      display:grid;
+      grid-template-columns: 280px 1fr 420px;
+      gap:20px;
+      align-items:stretch;
+    }
+
+    .panel{
+      background:linear-gradient(180deg, rgba(46,73,157,.92), rgba(29,41,107,.92));
+      border:1px solid rgba(114,173,255,.12);
+      border-radius:22px;
+      box-shadow:0 16px 35px rgba(0,0,0,.28), inset 0 0 0 1px rgba(255,255,255,.03);
+      padding:18px;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .panel:before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:linear-gradient(135deg, rgba(0,255,255,.05), transparent 28%, transparent 72%, rgba(255,0,255,.05));
+      pointer-events:none;
+    }
+
+    .left-col, .right-col{
+      display:flex;
+      flex-direction:column;
+      gap:20px;
+    }
+
+    .mini-title{
+      font-size:14px;
+      color:#9fc4ff;
+      margin-bottom:12px;
+      font-weight:700;
+      letter-spacing:.4px;
+    }
+
+    .kpi-card{
+      display:grid;
+      grid-template-columns: 1fr 110px;
+      gap:14px;
+      align-items:center;
+      min-height:105px;
+    }
+
+    .trend-box{
+      height:76px;
+      border-radius:16px;
+      background:linear-gradient(180deg, rgba(13,25,84,.7), rgba(24,39,104,.6));
+      border:1px solid rgba(255,255,255,.06);
+      padding:10px;
+      display:flex;
+      align-items:flex-end;
+      gap:6px;
+    }
+
+    .trend-bar{
+      flex:1;
+      background:linear-gradient(180deg, #45f7ff, #00a8ff);
+      border-radius:8px 8px 2px 2px;
+      box-shadow:0 0 12px rgba(66,233,255,.45);
+      min-height:8px;
+      transition:all .3s ease;
+    }
+
+    .ring-wrap{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    .ring{
+      width:92px;
+      height:92px;
+      border-radius:50%;
+      background:conic-gradient(#19f5ff 0 72%, rgba(255,255,255,.08) 72% 100%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-shadow:0 0 18px rgba(0,255,255,.25);
+      position:relative;
+    }
+
+    .ring:before{
+      content:"";
+      width:62px;
+      height:62px;
+      border-radius:50%;
+      background:#21306f;
+      position:absolute;
+    }
+
+    .ring span{
+      position:relative;
+      z-index:1;
+      font-size:16px;
+      font-weight:800;
+      color:#dffcff;
+    }
+
+    .radar-box{
+      height:330px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+
+    .center-panel{
+      min-height:660px;
+    }
+
+    .legend-row{
+      display:flex;
+      gap:30px;
+      margin-bottom:8px;
+      color:#dbe9ff;
+      font-size:15px;
+      font-weight:700;
+    }
+
+    .legend-dot{
+      display:inline-block;
+      width:11px;
+      height:11px;
+      border-radius:50%;
+      margin-right:8px;
+      vertical-align:middle;
+    }
+
+    .cyan{ background:#35f3ff; box-shadow:0 0 10px rgba(53,243,255,.7); }
+    .blue{ background:#2f7dff; box-shadow:0 0 10px rgba(47,125,255,.7); }
+    .pink{ background:#d251ff; box-shadow:0 0 10px rgba(210,81,255,.6); }
+
+    .chart-wrap{
+      height:360px;
+      margin-top:10px;
+      border-radius:18px;
+      background:linear-gradient(180deg, rgba(17,25,82,.55), rgba(21,31,89,.25));
+      border:1px solid rgba(255,255,255,.06);
+      padding:12px 14px;
+    }
+
+    canvas{
+      width:100%;
+      height:100%;
+      display:block;
+    }
+
+    .switch-grid{
+      margin-top:22px;
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:16px;
+    }
+
+    .switch-card{
+      background:linear-gradient(180deg, rgba(34,56,132,.92), rgba(20,31,84,.92));
+      border:1px solid rgba(255,255,255,.07);
+      border-radius:18px;
+      padding:16px;
+      text-align:center;
+      box-shadow:0 10px 24px rgba(0,0,0,.18);
+    }
+
+    .switch-label{
+      font-size:20px;
+      font-weight:900;
+      margin-bottom:12px;
+      color:#eef6ff;
+    }
+
+    .switch-btn{
+      width:100%;
+      height:72px;
+      border:none;
+      border-radius:14px;
+      cursor:pointer;
+      font-size:20px;
+      font-weight:900;
+      color:#fff;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,.22), 0 6px 18px rgba(0,0,0,.35);
+      transition: all .18s ease;
+    }
+
+    .switch-btn.off{
+      background:linear-gradient(180deg, #5f6e84, #304053);
+    }
+
+    .switch-btn.on{
+      background:linear-gradient(180deg, #36ff7f, #079c24);
+      text-shadow:0 0 8px rgba(255,255,255,.2);
+    }
+
+    .switch-btn:active{
+      transform:translateY(2px);
+    }
+
+    .right-top{
+      min-height:320px;
+    }
+
+    .right-bottom{
+      min-height:320px;
+    }
+
+    .pie-wrap{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      height:240px;
+    }
+
+    .big-pie{
+      width:230px;
+      height:230px;
+      border-radius:50%;
+      background:
+        conic-gradient(
+          #22dfff 0 16%,
+          #2b8fff 16% 32%,
+          #4c4cff 32% 46%,
+          #ce36ff 46% 58%,
+          #ff5a3c 58% 70%,
+          #ff20d4 70% 82%,
+          #5d6bff 82% 100%
+        );
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      box-shadow:0 0 30px rgba(0,255,255,.12);
+      position:relative;
+    }
+
+    .big-pie:before{
+      content:"";
+      width:120px;
+      height:120px;
+      border-radius:50%;
+      background:#20306e;
+      position:absolute;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+    }
+
+    .big-pie span{
+      position:relative;
+      z-index:1;
+      font-size:34px;
+      font-weight:900;
+      color:#eaf8ff;
+    }
+
+    .sensor-cards{
+      display:grid;
+      grid-template-columns:1fr;
+      gap:14px;
+    }
+
+    .sensor{
+      display:grid;
+      grid-template-columns: 1fr auto;
+      align-items:center;
+      gap:10px;
+      background:linear-gradient(180deg, rgba(20,34,91,.7), rgba(31,50,118,.45));
+      border:1px solid rgba(255,255,255,.06);
+      border-radius:16px;
+      padding:16px;
+    }
+
+    .sensor-name{
+      font-size:17px;
+      font-weight:800;
+      color:#dff1ff;
+      margin-bottom:4px;
+    }
+
+    .sensor-sub{
+      font-size:12px;
+      color:#8fb0eb;
+    }
+
+    .sensor-val{
+      min-width:104px;
+      text-align:center;
+      font-size:34px;
+      font-weight:900;
+      color:#45f7ff;
+      text-shadow:0 0 14px rgba(69,247,255,.25);
+    }
+
+    .footer-note{
+      margin-top:14px;
+      color:#9db2e7;
+      font-size:12px;
+      text-align:right;
+    }
+
+    @media (max-width: 1200px){
+      .dashboard{
+        grid-template-columns:1fr;
+      }
+      .center-panel{
+        min-height:auto;
+      }
+    }
+
+    @media (max-width: 700px){
+      .switch-grid{
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .title{
+        font-size:28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="topbar">
+      <div class="title">Monitoring Dashboard</div>
+      <div class="statusbar">
+        <div class="pill">WEB APP: <span id="apiStatus">Connecting...</span></div>
+        <div class="pill">TIME: <span id="nowTime">-</span></div>
+        <div class="pill">LAST UPDATE: <span id="lastUpdate">-</span></div>
+      </div>
+    </div>
+
+    <div class="dashboard">
+      <!-- LEFT -->
+      <div class="left-col">
+        <div class="panel">
+          <div class="mini-title">Sensor trend preview</div>
+          <div class="kpi-card">
+            <div class="trend-box" id="sparkBars">
+              <div class="trend-bar" style="height:25%"></div>
+              <div class="trend-bar" style="height:35%"></div>
+              <div class="trend-bar" style="height:30%"></div>
+              <div class="trend-bar" style="height:52%"></div>
+              <div class="trend-bar" style="height:48%"></div>
+              <div class="trend-bar" style="height:68%"></div>
+              <div class="trend-bar" style="height:62%"></div>
+              <div class="trend-bar" style="height:80%"></div>
+            </div>
+            <div class="ring-wrap">
+              <div class="ring"><span id="onlinePercent">100%</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel radar-box">
+          <canvas id="radarCanvas" width="240" height="240"></canvas>
+        </div>
+      </div>
+
+      <!-- CENTER -->
+      <div class="panel center-panel">
+        <div class="legend-row">
+          <div><span class="legend-dot cyan"></span>ระดับน้ำ</div>
+          <div><span class="legend-dot blue"></span>วัดความขุ่น</div>
+          <div><span class="legend-dot pink"></span>อัตราการไหล</div>
+        </div>
+
+        <div class="chart-wrap">
+          <canvas id="lineCanvas" width="900" height="340"></canvas>
+        </div>
+
+        <div class="switch-grid">
+          <div class="switch-card">
+            <div class="switch-label">SW1</div>
+            <button id="D1btn" class="switch-btn off" onclick="toggleD(1)">Start</button>
+          </div>
+          <div class="switch-card">
+            <div class="switch-label">SW2</div>
+            <button id="D2btn" class="switch-btn off" onclick="toggleD(2)">Start</button>
+          </div>
+          <div class="switch-card">
+            <div class="switch-label">SW3</div>
+            <button id="D3btn" class="switch-btn off" onclick="toggleD(3)">Start</button>
+          </div>
+          <div class="switch-card">
+            <div class="switch-label">STATUS</div>
+            <button id="D4btn" class="switch-btn off" onclick="toggleD(4)">Start</button>
+          </div>
+        </div>
+
+        <div class="footer-note">อ่านค่า B1-B3 | เขียนสถานะ D1-D4 ผ่าน Google Apps Script</div>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="right-col">
+        <div class="panel right-top">
+          <div class="mini-title">Live Sensor Values</div>
+          <div class="sensor-cards">
+            <div class="sensor">
+              <div>
+                <div class="sensor-name">แรงดันน้ำ</div>
+                <div class="sensor-sub">B1 from Sheet1</div>
+              </div>
+              <div class="sensor-val" id="B1">-</div>
+            </div>
+            <div class="sensor">
+              <div>
+                <div class="sensor-name">วัดความขุ่น</div>
+                <div class="sensor-sub">B2 from Sheet1</div>
+              </div>
+              <div class="sensor-val" id="B2">-</div>
+            </div>
+            <div class="sensor">
+              <div>
+                <div class="sensor-name">อัตราการไหล</div>
+                <div class="sensor-sub">B3 from Sheet1</div>
+              </div>
+              <div class="sensor-val" id="B3">-</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel right-bottom">
+          <div class="mini-title">Distribution / Summary</div>
+          <div class="pie-wrap">
+            <div class="big-pie"><span id="sumValue">0</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const GAS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbweAwGX37tRMm4PyhsYgvEwGCPVxvthMQzZRYDEtsClaRhR6oyZPt_mJGhvUTqV5dYJ/exec";
+
+  const D = {1:0, 2:0, 3:0, 4:0};
+
+  const historyData = {
+    labels: [],
+    b1: [],
+    b2: [],
+    b3: []
+  };
+
+  function setNowClock(){
+    const now = new Date();
+    const txt = now.toLocaleString("th-TH", {
+      year:"numeric",
+      month:"2-digit",
+      day:"2-digit",
+      hour:"2-digit",
+      minute:"2-digit",
+      second:"2-digit"
+    });
+    document.getElementById("nowTime").textContent = txt;
+  }
+
+  function setApiStatus(txt){
+    document.getElementById("apiStatus").textContent = txt;
+  }
+
+  function setLastUpdate(){
+    const now = new Date();
+    document.getElementById("lastUpdate").textContent = now.toLocaleTimeString("th-TH");
+  }
+
+  function num(v){
+    const n = Number(v);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function displayValue(el, v, unit=""){
+    document.getElementById(el).textContent = `${v}${unit}`;
+  }
+
+  function setBtn(n, on){
+    const el = document.getElementById(`D${n}btn`);
+    if(on){
+      el.classList.remove("off");
+      el.classList.add("on");
+      el.textContent = "Stop";
+    }else{
+      el.classList.remove("on");
+      el.classList.add("off");
+      el.textContent = "Start";
+    }
+  }
+
+  async function fetchJSON(url, opts){
+    const res = await fetch(url, opts);
+    const txt = await res.text();
+    try {
+      return JSON.parse(txt);
+    } catch(e){
+      throw new Error("Bad JSON: " + txt);
+    }
+  }
+
+  async function refreshB(){
+    const j = await fetchJSON(`${GAS_WEBAPP_URL}?mode=readB&t=${Date.now()}`, {
+      method:"GET",
+      cache:"no-store"
+    });
+
+    if(!j.ok) throw new Error(j.error || "readB failed");
+
+    const b1 = num(j.data.B1);
+    const b2 = num(j.data.B2);
+    const b3 = num(j.data.B3);
+
+    displayValue("B1", b1);
+    displayValue("B2", b2);
+    displayValue("B3", b3);
+
+    document.getElementById("sumValue").textContent = Math.round(b1 + b2 + b3);
+
+    pushHistory(b1, b2, b3);
+    renderLineChart();
+    renderRadarChart(b1, b2, b3);
+    renderSparkBars([b1, b2, b3, (b1+b2)/2, (b2+b3)/2, b1*0.8, b2*0.9, b3*1.0]);
+  }
+
+  async function refreshD(){
+    const j = await fetchJSON(`${GAS_WEBAPP_URL}?mode=readD4&t=${Date.now()}`, {
+      method:"GET",
+      cache:"no-store"
+    });
+
+    if(!j.ok) throw new Error(j.error || "readD4 failed");
+
+    D[1] = Number(j.data.D1) ? 1 : 0;
+    D[2] = Number(j.data.D2) ? 1 : 0;
+    D[3] = Number(j.data.D3) ? 1 : 0;
+    D[4] = Number(j.data.D4) ? 1 : 0;
+
+    setBtn(1, D[1]);
+    setBtn(2, D[2]);
+    setBtn(3, D[3]);
+    setBtn(4, D[4]);
+  }
+
+  async function writeD(){
+    const payload = {
+      action:"writeD",
+      D1:D[1],
+      D2:D[2],
+      D3:D[3],
+      D4:D[4]
+    };
+
+    const j = await fetchJSON(GAS_WEBAPP_URL, {
+      method:"POST",
+      cache:"no-store",
+      headers:{ "Content-Type":"text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+
+    if(!j.ok) throw new Error(j.error || "writeD failed");
+    return j;
+  }
+
+  async function toggleD(n){
+    try{
+      D[n] = D[n] ? 0 : 1;
+      setBtn(n, D[n]);
+      await writeD();
+      await refreshD();
+    }catch(err){
+      setApiStatus("WRITE ERROR");
+      try{ await refreshD(); }catch(e){}
+      console.error(err);
+    }
+  }
+
+  function pushHistory(b1,b2,b3){
+    const t = new Date().toLocaleTimeString("th-TH", {
+      hour:"2-digit",
+      minute:"2-digit",
+      second:"2-digit"
+    });
+
+    historyData.labels.push(t);
+    historyData.b1.push(b1);
+    historyData.b2.push(b2);
+    historyData.b3.push(b3);
+
+    const maxPoints = 12;
+    if(historyData.labels.length > maxPoints){
+      historyData.labels.shift();
+      historyData.b1.shift();
+      historyData.b2.shift();
+      historyData.b3.shift();
+    }
+  }
+
+  function renderSparkBars(arr){
+    const box = document.getElementById("sparkBars");
+    const max = Math.max(...arr, 1);
+    const bars = box.querySelectorAll(".trend-bar");
+    bars.forEach((bar, i) => {
+      const v = arr[i] || 0;
+      const h = Math.max(10, (v / max) * 100);
+      bar.style.height = `${h}%`;
+    });
+  }
+
+  function renderLineChart(){
+    const canvas = document.getElementById("lineCanvas");
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+
+    ctx.clearRect(0,0,w,h);
+
+    // grid
+    ctx.strokeStyle = "rgba(255,255,255,0.08)";
+    ctx.lineWidth = 1;
+    for(let i=0;i<6;i++){
+      const y = 20 + (i * (h - 50) / 5);
+      ctx.beginPath();
+      ctx.moveTo(50, y);
+      ctx.lineTo(w - 20, y);
+      ctx.stroke();
+    }
+    for(let i=0;i<8;i++){
+      const x = 50 + (i * (w - 80) / 7);
+      ctx.beginPath();
+      ctx.moveTo(x, 20);
+      ctx.lineTo(x, h - 30);
+      ctx.stroke();
+    }
+
+    const all = [...historyData.b1, ...historyData.b2, ...historyData.b3];
+    const max = Math.max(...all, 10);
+    const min = Math.min(...all, 0);
+
+    function mapX(i, total){
+      if(total <= 1) return 50;
+      return 50 + i * ((w - 80) / (total - 1));
+    }
+
+    function mapY(v){
+      const range = (max - min) || 1;
+      return (h - 30) - ((v - min) / range) * (h - 60);
+    }
+
+    function drawSeries(data, color, glow){
+      if(data.length < 1) return;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.shadowColor = glow;
+      ctx.shadowBlur = 14;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      data.forEach((v, i) => {
+        const x = mapX(i, data.length);
+        const y = mapY(v);
+        if(i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      data.forEach((v, i) => {
+        const x = mapX(i, data.length);
+        const y = mapY(v);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(x, y, 4, 0, Math.PI*2);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    drawSeries(historyData.b1, "#35f3ff", "rgba(53,243,255,.8)");
+    drawSeries(historyData.b2, "#2f7dff", "rgba(47,125,255,.75)");
+    drawSeries(historyData.b3, "#d251ff", "rgba(210,81,255,.75)");
+
+    // labels
+    ctx.fillStyle = "rgba(220,235,255,.8)";
+    ctx.font = "12px Arial";
+    historyData.labels.forEach((lb, i) => {
+      const x = mapX(i, historyData.labels.length);
+      ctx.fillText(lb, x - 16, h - 8);
+    });
+  }
+
+  function renderRadarChart(b1,b2,b3){
+    const canvas = document.getElementById("radarCanvas");
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    const cx = w/2;
+    const cy = h/2;
+    const r = 88;
+
+    ctx.clearRect(0,0,w,h);
+
+    // grid
+    for(let k=1;k<=5;k++){
+      const rr = r * k / 5;
+      ctx.beginPath();
+      for(let i=0;i<6;i++){
+        const ang = -Math.PI/2 + i * (Math.PI * 2 / 5);
+        const x = cx + Math.cos(ang) * rr;
+        const y = cy + Math.sin(ang) * rr;
+        if(i===0) ctx.moveTo(x,y);
+        else ctx.lineTo(x,y);
+      }
+      ctx.strokeStyle = "rgba(120,170,255,.20)";
+      ctx.stroke();
+    }
+
+    for(let i=0;i<5;i++){
+      const ang = -Math.PI/2 + i * (Math.PI * 2 / 5);
+      const x = cx + Math.cos(ang) * r;
+      const y = cy + Math.sin(ang) * r;
+      ctx.beginPath();
+      ctx.moveTo(cx,cy);
+      ctx.lineTo(x,y);
+      ctx.strokeStyle = "rgba(120,170,255,.18)";
+      ctx.stroke();
+    }
+
+    const vals = [
+      Math.min(1, b1 / 100),
+      Math.min(1, b2 / 100),
+      Math.min(1, b3 / 100),
+      Math.min(1, ((b1+b2)/2) / 100),
+      Math.min(1, ((b2+b3)/2) / 100)
+    ];
+
+    ctx.beginPath();
+    vals.forEach((v, i) => {
+      const ang = -Math.PI/2 + i * (Math.PI * 2 / 5);
+      const x = cx + Math.cos(ang) * r * v;
+      const y = cy + Math.sin(ang) * r * v;
+      if(i===0) ctx.moveTo(x,y);
+      else ctx.lineTo(x,y);
+    });
+    ctx.closePath();
+    ctx.fillStyle = "rgba(72,249,255,.55)";
+    ctx.strokeStyle = "rgba(72,249,255,.95)";
+    ctx.lineWidth = 3;
+    ctx.shadowColor = "rgba(72,249,255,.65)";
+    ctx.shadowBlur = 12;
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  async function loop(){
+    setNowClock();
+    try{
+      await Promise.all([refreshB(), refreshD()]);
+      setApiStatus("ONLINE");
+      setLastUpdate();
+    }catch(err){
+      setApiStatus("OFFLINE");
+      console.error(err);
+    }
+  }
+
+  setNowClock();
+  loop();
+  setInterval(setNowClock, 1000);
+  setInterval(loop, 2000);
+</script>
+</body>
+</html>
